@@ -6,7 +6,7 @@ A beautiful, modern icon gallery application built with React, TypeScript, and T
 
 ## ✨ Features
 
-### 🎨 **Beautiful Design**
+### 🎨 **Modern Design**
 - Modern, clean interface with smooth animations
 - Dark and light theme support with system preference detection
 - Responsive design that works on all devices
