@@ -43,7 +43,7 @@ A modern icon gallery application built with React, TypeScript, and Tailwind CSS
 ### 🖼️ **Custom Image Support**
 - **Drag & Drop**: Simply drag image files onto the gallery to add them
 - **Multiple Formats**: Supports SVG, PNG, JPG, and JPEG files
-- **Collection Organization**: Custom images are organized by selected collection
+- **Collection Organization**: Custom images are organized by directory names in the ./icons directory
 - **Seamless Integration**: Custom images work with all gallery features
 
 ## 🚀 Getting Started
@@ -99,14 +99,7 @@ src/
 ├── components/           # Reusable UI components
 │   └── Lightbox.tsx     # Full-screen icon viewer
 ├── icons/               # Icon collections
-│   ├── essential/       # Essential icons
-│   ├── arrows/          # Navigation icons
-│   ├── interface/       # UI elements
-│   ├── social/          # Social media icons
-│   ├── devices/         # Hardware icons
-│   ├── business/        # Business & finance
-│   ├── communication/   # Communication icons
-│   ├── illustrations/   # Illustration graphics
+│   ├── material_icons/       # SVG Icons
 │   └── index.ts         # Icon system logic
 ├── App.tsx              # Main application component
 ├── main.tsx             # Application entry point
@@ -118,20 +111,13 @@ src/
 ### Adding New Icons
 
 1. **Add SVG files** to the appropriate collection folder in `src/icons/`
-2. **File naming**: Use kebab-case (e.g., `arrow-left.svg`)
+2. **File naming**: Name it whatever you want
 3. **Auto-import**: Icons are automatically imported and available in the gallery
 
 ### Adding New Collections
 
 1. **Create folder** in `src/icons/` with your collection name
-2. **Update collections array** in `App.tsx`:
-   ```typescript
-   const ICON_COLLECTIONS = [
-     // ... existing collections
-     { id: 'your-collection', name: 'Your Collection Name', count: 0 },
-   ];
-   ```
-3. **Update icon system** in `src/icons/index.ts` to include your collection
+2. **Upload icons to that folder
 
 ### Theming
 
@@ -174,7 +160,7 @@ We welcome contributions! Here's how to get started:
 ### Contribution Guidelines
 
 - Follow the existing code style and conventions
-- Add icons to appropriate collections
+- Add folders and icons to the ./icons directory
 - Test your changes across different browsers
 - Update documentation if needed
 - Ensure responsive design principles are maintained
@@ -187,7 +173,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 - **Icons**: Custom icon collection with modern, consistent design
 - **Design Inspiration**: Apple Human Interface Guidelines
-- **Stock Photos**: Unsplash for beautiful placeholder images
 - **Community**: Thanks to all contributors and users
 
 ## 📞 Support
