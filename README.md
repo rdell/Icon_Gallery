@@ -90,14 +90,7 @@ src/
 ├── components/           # Reusable UI components
 │   └── Lightbox.tsx     # Full-screen icon viewer
 ├── icons/               # Icon collections
-│   ├── essential/       # Essential icons
-│   ├── arrows/          # Navigation icons
-│   ├── interface/       # UI elements
-│   ├── social/          # Social media icons
-│   ├── devices/         # Hardware icons
-│   ├── business/        # Business & finance
-│   ├── communication/   # Communication icons
-│   ├── illustrations/   # Illustration graphics
+│   ├── material_icons/       # Material icons in SVG format
 │   └── index.ts         # Icon system logic
 ├── App.tsx              # Main application component
 ├── main.tsx             # Application entry point
@@ -115,14 +108,8 @@ src/
 ### Adding New Collections
 
 1. **Create folder** in `src/icons/` with your collection name
-2. **Update collections array** in `App.tsx`:
-   ```typescript
-   const ICON_COLLECTIONS = [
-     // ... existing collections
-     { id: 'your-collection', name: 'Your Collection Name', count: 0 },
-   ];
-   ```
-3. **Update icon system** in `src/icons/index.ts` to include your collection
+2. **Upload** icons to that folder
+
 
 ### Theming
 
@@ -178,7 +165,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 - **Icons**: Custom icon collection with modern, consistent design
 - **Design Inspiration**: Apple Human Interface Guidelines
-- **Stock Photos**: Unsplash for beautiful placeholder images
 - **Community**: Thanks to all contributors and users
 
 ## 📞 Support
