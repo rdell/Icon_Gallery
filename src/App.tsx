@@ -320,7 +320,8 @@ function App() {
     }
 
     return (
-        <BrowserRouter basename="/Icon-Gallery">
+        //<BrowserRouter basename="/Icon-Gallery">
+        <BrowserRouter>
             {/* App.tsx - Corrected */}
             <div className={`min-h-screen flex transition-colors duration-700 ${isDark
                     ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white'
