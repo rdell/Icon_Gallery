@@ -6,6 +6,9 @@
     "url": "https://github.com/RoyalAholdDelhaize/Icon-Gallery.git"
   },
   "version": "1.0.0",
+  "engines": {
+    "node": ">=20 <21"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --host",
