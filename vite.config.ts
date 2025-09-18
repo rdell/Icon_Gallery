@@ -11,7 +11,7 @@ export default defineConfig({
       include: '**/*.svg',
     }),
   ],
-  base: '/NOVA_Icon_Gallery/', // Match your repository name exactly
+  base: '/Icon-Gallery/', // Match your repository name exactly
   build: {
     outDir: 'build', // Explicitly set output to 'build' to match gh-pages expectation
   },
