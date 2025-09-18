@@ -138,6 +138,11 @@ The project uses Vite with these key plugins:
 - **Mobile**: iOS Safari 14+, Chrome Mobile 90+
 - **Features Used**: ES2020, CSS Grid, Flexbox, File API, Clipboard API
 
+ACTIONS: [![Deploy to GitHub Pages](https://github.com/RoyalAholdDelhaize/Icon-Gallery/actions/workflows/gh-pages.yml/badge.svg)](https://github.com/RoyalAholdDelhaize/Icon-Gallery/actions/workflows/gh-pages.yml)
+
+A short CI status
+: The GitHub Actions workflow `gh-pages.yml` builds the site with Vite (runs `npm run predeploy`) and deploys the `build/` folder to the `gh-pages` branch on every push to `main`.
+
 ## 🤝 Contributing
 
 We welcome contributions! Here's how to get started:
