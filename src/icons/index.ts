@@ -19,7 +19,7 @@ const svgModules: Record<string, Record<string, FC<SVGProps<SVGSVGElement>>>> = 
 Object.entries(allSvgModules).forEach(([path, component]) => {
   const collection = getCollectionFromPath(path);
   
-  // Skip .gitkeep files and other non-SVG files
+  // Skip non-SVG files just in case
   if (!path.endsWith('.svg')) return;
   
   if (!svgModules[collection]) {
@@ -29,24 +29,13 @@ Object.entries(allSvgModules).forEach(([path, component]) => {
   svgModules[collection][path] = component;
 });
 
-// Generate display names for collections
-const generateDisplayName = (collectionId: string): string => {
-  const displayNameMap: Record<string, string> = {
-    essential: 'Essential Icons',
-    arrows: 'Arrows & Navigation',
-    interface: 'Interface Elements',
-    social: 'Social Media',
-    devices: 'Devices & Hardware',
-    business: 'Business & Finance',
-    communication: 'Communication',
-    illustrations: 'Illustrations',
-  };
-  
-  // Return mapped name or generate from ID
-  return displayNameMap[collectionId] || 
-         collectionId.charAt(0).toUpperCase() + 
-         collectionId.slice(1).replace(/[-_]/g, ' ');
-};
+// Simple prettifier for collection IDs (replaces -/_ with space and capitalizes words)
+const prettifyCollectionName = (id: string): string =>
+  id
+    .replace(/[-_]/g, ' ')
+    .split(' ')
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
 
 // Function to get all available collections with their metadata, sorted alphabetically
 export const getAvailableCollections = () => {
@@ -54,7 +43,7 @@ export const getAvailableCollections = () => {
     .filter(collection => Object.keys(svgModules[collection]).length > 0) // Only include collections with icons
     .map(id => ({
       id,
-      name: generateDisplayName(id),
+      name: prettifyCollectionName(id),
       count: getCollectionCount(id)
     }))
     .sort((a, b) => a.name.localeCompare(b.name)); // Sort alphabetically by display name

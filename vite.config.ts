@@ -6,9 +6,13 @@ export default defineConfig({
   plugins: [
     react(),
     svgr({
-      exportAsDefault: true,
+      exportAsDefault: false, // Changed to false to support named exports (e.g., { ReactComponent })
       typescript: true,
       include: '**/*.svg',
     }),
   ],
+  base: '/NOVA_Icon_Gallery/', // Match your repository name exactly
+  build: {
+    outDir: 'build', // Explicitly set output to 'build' to match gh-pages expectation
+  },
 });

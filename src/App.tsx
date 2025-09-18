@@ -184,7 +184,7 @@ function App() {
         div.style.left = '-9999px';
         document.body.appendChild(div);
 
-        const ReactDOMRoot = await import('react-dom/client');
+        //const ReactDOMRoot = await import('react-dom/client');
         const root = ReactDOMRoot.createRoot(div);
         root.render(<Icon width={iconSize} height={iconSize} />);
 
@@ -211,7 +211,7 @@ function App() {
         div.style.left = '-9999px';
         document.body.appendChild(div);
 
-        const ReactDOMRoot = await import('react-dom/client');
+        //const ReactDOMRoot = await import('react-dom/client');
         const root = ReactDOMRoot.createRoot(div);
         root.render(<Icon width={iconSize} height={iconSize} />);
 
@@ -354,7 +354,7 @@ function App() {
                                 >
                                     <div className="flex items-center justify-between" style={{ gap: '0.5rem' }}>
                                         <span className="text-sm font-medium">{collection.name}</span>
-                                        <span className={`icon-count text-xs px-2 py-1 rounded-full ${
+                                        <span style={{ minWidth: '24px' }} className={`icon-count text-xs px-2 py-1 rounded-full ${
                       selectedCollection === collection.id
                         ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300'
                         : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
