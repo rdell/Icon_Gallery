@@ -11,7 +11,10 @@ export default defineConfig({
       include: '**/*.svg',
     }),
   ],
-  base: '/Icon-Gallery/', // Match your repository name exactly
+
+  // base: '/Icon-Gallery/', // Match your repository name exactly
+  base: './', // ROBdbug makes all asset paths relative
+
   build: {
     outDir: 'build', // Explicitly set output to 'build' to match gh-pages expectation
   },
