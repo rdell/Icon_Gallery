@@ -2,7 +2,7 @@
 
 A modern icon gallery application built with React, TypeScript, and Tailwind CSS. Browse, search, customize, and download hundreds of high-quality icons with an intuitive interface that supports both light and dark themes.
 
-![Icon Gallery Screenshot](https://github.com/RoyalAholdDelhaize/Icon-Gallery/blob/main/cover.png)
+![Icon Gallery Screenshot](https://github.com/RoyalAholdDelhaize/Icon_Gallery/blob/main/cover.png)
 
 ## ✨ Features
 
@@ -47,7 +47,7 @@ A modern icon gallery application built with React, TypeScript, and Tailwind CSS
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/RoyalAholdDelhaize/Icon-Gallery.git
+   git clone https://github.com/RoyalAholdDelhaize/Icon_Gallery.git
    cd icon-gallery
    ```
 
@@ -138,7 +138,7 @@ The project uses Vite with these key plugins:
 - **Mobile**: iOS Safari 14+, Chrome Mobile 90+
 - **Features Used**: ES2020, CSS Grid, Flexbox, File API, Clipboard API
 
-ACTIONS: [![Deploy to GitHub Pages](https://github.com/RoyalAholdDelhaize/Icon-Gallery/actions/workflows/gh-pages.yml/badge.svg)](https://github.com/RoyalAholdDelhaize/Icon-Gallery/actions/workflows/gh-pages.yml)
+ACTIONS: [![Deploy to GitHub Pages](https://github.com/RoyalAholdDelhaize/Icon_Gallery/actions/workflows/gh-pages.yml/badge.svg)](https://github.com/RoyalAholdDelhaize/Icon_Gallery/actions/workflows/gh-pages.yml)
 
 A short CI status
 : The GitHub Actions workflow `gh-pages.yml` builds the site with Vite (runs `npm run predeploy`) and deploys the `build/` folder to the `gh-pages` branch on every push to `main`.
