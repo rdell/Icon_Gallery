@@ -4,16 +4,9 @@ import React, {
     useMemo,
     useEffect
 } from 'react';
-import { createRoot } from 'react-dom/client';
-import {
-    icons,
-    type IconComponent,
-    getIconsByCollection,
-    getAvailableCollections
-} from './icons';
-import {
-    Lightbox
-} from './components/Lightbox';
+import { iconService, type CollectionInfo, type IconInfo } from './services/iconService';
+import { DynamicIcon, IconPlaceholder } from './components/DynamicIcon';
+import { Lightbox } from './components/Lightbox';
 import { BrowserRouter } from 'react-router-dom';
 
 const ICON_SIZES = [24, 32, 48, 56, 64, 72, 96, 128] as const;
@@ -39,20 +32,21 @@ function App() {
     const [appLoaded, setAppLoaded] = useState(false);
     const [contentKey, setContentKey] = useState(0);
 
-    // Lightbox state
+    // Lightbox state - now stores SVG string instead of component
     const [lightboxOpen, setLightboxOpen] = useState(false);
     const [lightboxIcon, setLightboxIcon] = useState<{
         name: string;
-        component: IconComponent;
+        displayName: string;
+        svgString: string;
     } | null>(null);
 
     // Sidebar for desktop, drawer for mobile
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
-    const [showScrollTop, setShowScrollTop] = useState(false); // 👈 NEW
+    const [showScrollTop, setShowScrollTop] = useState(false);
 
     // Get available collections dynamically
-    const [availableCollections, setAvailableCollections] = useState<ReturnType<typeof getAvailableCollections>>([]);
+    const [availableCollections, setAvailableCollections] = useState<CollectionInfo[]>([]);
     const [isCollectionsLoading, setIsCollectionsLoading] = useState(true);
 
     // Filter collections to only show those with files
@@ -60,14 +54,19 @@ function App() {
         return availableCollections.filter(collection => collection.count > 0);
     }, [availableCollections]);
 
-    // Load collections on mount
+    // Initialize icon service and load collections on mount
     useEffect(() => {
         setIsCollectionsLoading(true);
-        setTimeout(() => {
-            const collections = getAvailableCollections();
-            setAvailableCollections(collections);
-            setIsCollectionsLoading(false);
-        }, 0);
+        iconService.initialize()
+            .then(() => {
+                const collections = iconService.getAvailableCollections();
+                setAvailableCollections(collections);
+                setIsCollectionsLoading(false);
+            })
+            .catch((error) => {
+                console.error('Failed to initialize icon service:', error);
+                setIsCollectionsLoading(false);
+            });
     }, []);
 
     // Set default selected collection to the first available collection with files
@@ -111,11 +110,11 @@ function App() {
     const scrollToTop = () => {
         const startPosition = window.scrollY;
         const startTime = performance.now();
-        const duration = 1000; // Adjust duration for slower/faster scroll (ms)
+        const duration = 1000;
 
         const animateScroll = (currentTime: number) => {
             const elapsedTime = currentTime - startTime;
-            const progress = Math.min(elapsedTime / duration, 1); // Clamp to 1
+            const progress = Math.min(elapsedTime / duration, 1);
             const easedProgress = easeInOutQuad(progress);
 
             window.scrollTo(0, startPosition * (1 - easedProgress));
@@ -140,7 +139,6 @@ function App() {
         window.addEventListener('scroll', handleScroll);
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
-    // END New Scroll to Top
 
     useEffect(() => {
         document.documentElement.classList.toggle('dark', isDark);
@@ -153,92 +151,84 @@ function App() {
         }
     }, [iconColor]);
 
-    // Icon loading state
-    const [currentIcons, setCurrentIcons] = useState<Record<string, IconComponent>>({});
+    // Icon loading state - now stores SVG strings keyed by icon name
+    const [currentIconInfos, setCurrentIconInfos] = useState<IconInfo[]>([]);
+    const [currentIcons, setCurrentIcons] = useState<Map<string, string>>(new Map());
     const [isLoading, setIsLoading] = useState(false);
 
+    // Load icons when collection changes
     useEffect(() => {
         if (selectedCollection) {
-            setCurrentIcons({});
+            setCurrentIcons(new Map());
             setIsLoading(true);
-            setTimeout(() => {
-                const icons = getIconsByCollection(selectedCollection);
-                setCurrentIcons(icons);
+
+            const iconInfos = iconService.getIconsByCollection(selectedCollection);
+            setCurrentIconInfos(iconInfos);
+
+            // Fetch all SVGs for the collection
+            Promise.all(
+                iconInfos.map(async (iconInfo) => {
+                    try {
+                        const svg = await iconService.fetchIcon(selectedCollection, iconInfo.name);
+                        return [iconInfo.name, svg] as const;
+                    } catch (error) {
+                        console.error(`Failed to fetch icon ${iconInfo.name}:`, error);
+                        return [iconInfo.name, ''] as const;
+                    }
+                })
+            ).then(results => {
+                setCurrentIcons(new Map(results.filter(([, svg]) => svg !== '')));
                 setIsLoading(false);
-            }, 0);
+            });
         }
     }, [selectedCollection]);
 
+    // Filter icons based on search term
     const filteredIcons = useMemo(() => {
-        const iconsEntries = Object.entries(currentIcons);
-        if (searchTerm) {
-            const lowerSearch = searchTerm.toLowerCase();
-            return iconsEntries.filter(([name]) =>
-                name.toLowerCase().includes(lowerSearch)
-            );
+        if (!searchTerm) {
+            return currentIconInfos.filter(info => currentIcons.has(info.name));
         }
-        return iconsEntries;
-    }, [searchTerm, currentIcons]);
+        const lowerSearch = searchTerm.toLowerCase();
+        return currentIconInfos.filter(info =>
+            currentIcons.has(info.name) &&
+            (info.name.toLowerCase().includes(lowerSearch) ||
+             info.displayName.toLowerCase().includes(lowerSearch))
+        );
+    }, [searchTerm, currentIconInfos, currentIcons]);
 
-    const copyToClipboard = useCallback(async (name: string, Icon: IconComponent) => {
-        const div = document.createElement('div');
-        div.style.position = 'absolute';
-        div.style.left = '-9999px';
-        document.body.appendChild(div);
+    // Copy SVG to clipboard - no longer needs React rendering
+    const copyToClipboard = useCallback(async (iconInfo: IconInfo) => {
+        const svgString = currentIcons.get(iconInfo.name);
+        if (!svgString) return;
 
-        //const ReactDOMRoot = await import('react-dom/client');
-        const root = createRoot(div);
-        root.render(<Icon width={iconSize} height={iconSize} />);
+        const processedSvg = iconService.processSvg(svgString, iconColor, iconSize, iconSize);
 
-        await new Promise(resolve => setTimeout(resolve, 0));
-
-        const svg = div.querySelector('svg');
-        if (svg) {
-            const paths = svg.querySelectorAll('path');
-            paths.forEach(path => {
-                path.setAttribute('fill', iconColor);
-            });
-            await navigator.clipboard.writeText(svg.outerHTML);
-            setCopiedIcon(name);
+        try {
+            await navigator.clipboard.writeText(processedSvg);
+            setCopiedIcon(iconInfo.name);
             setTimeout(() => setCopiedIcon(null), 2000);
+        } catch (error) {
+            console.error('Failed to copy to clipboard:', error);
         }
+    }, [currentIcons, iconColor, iconSize]);
 
-        root.unmount();
-        document.body.removeChild(div);
-    }, [iconColor, iconSize]);
+    // Download SVG - no longer needs React rendering
+    const downloadSvg = useCallback(async (iconInfo: IconInfo) => {
+        const svgString = currentIcons.get(iconInfo.name);
+        if (!svgString) return;
 
-    const downloadSvg = useCallback(async (name: string, Icon: IconComponent) => {
-        const div = document.createElement('div');
-        div.style.position = 'absolute';
-        div.style.left = '-9999px';
-        document.body.appendChild(div);
+        const processedSvg = iconService.processSvg(svgString, iconColor, iconSize, iconSize);
 
-        //const ReactDOMRoot = await import('react-dom/client');
-        const root = createRoot(div);
-        root.render(<Icon width={iconSize} height={iconSize} />);
-
-        await new Promise(resolve => setTimeout(resolve, 0));
-
-        const svg = div.querySelector('svg');
-        if (svg) {
-            const paths = svg.querySelectorAll('path');
-            paths.forEach(path => {
-                path.setAttribute('fill', iconColor);
-            });
-            const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `${name}.svg`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-        }
-
-        root.unmount();
-        document.body.removeChild(div);
-    }, [iconColor, iconSize]);
+        const blob = new Blob([processedSvg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${iconInfo.name}.svg`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }, [currentIcons, iconColor, iconSize]);
 
     const handleColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         let value = e.target.value;
@@ -281,10 +271,18 @@ function App() {
         }
     };
 
-    const openLightbox = useCallback((name: string, Icon: IconComponent) => {
-        setLightboxIcon({ name, component: Icon });
-        setLightboxOpen(true);
-    }, []);
+    // Open lightbox with SVG string
+    const openLightbox = useCallback((iconInfo: IconInfo) => {
+        const svgString = currentIcons.get(iconInfo.name);
+        if (svgString) {
+            setLightboxIcon({
+                name: iconInfo.name,
+                displayName: iconInfo.displayName,
+                svgString
+            });
+            setLightboxOpen(true);
+        }
+    }, [currentIcons]);
 
     const closeLightbox = useCallback(() => {
         setLightboxOpen(false);
@@ -293,17 +291,30 @@ function App() {
 
     const handleLightboxCopy = useCallback(() => {
         if (lightboxIcon) {
-            copyToClipboard(lightboxIcon.name, lightboxIcon.component);
+            const processedSvg = iconService.processSvg(lightboxIcon.svgString, iconColor, iconSize, iconSize);
+            navigator.clipboard.writeText(processedSvg).then(() => {
+                setCopiedIcon(lightboxIcon.name);
+                setTimeout(() => setCopiedIcon(null), 2000);
+            });
         }
-    }, [lightboxIcon, copyToClipboard]);
+    }, [lightboxIcon, iconColor, iconSize]);
 
     const handleLightboxDownload = useCallback(() => {
         if (lightboxIcon) {
-            downloadSvg(lightboxIcon.name, lightboxIcon.component);
+            const processedSvg = iconService.processSvg(lightboxIcon.svgString, iconColor, iconSize, iconSize);
+            const blob = new Blob([processedSvg], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${lightboxIcon.name}.svg`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
         }
-    }, [lightboxIcon, downloadSvg]);
+    }, [lightboxIcon, iconColor, iconSize]);
 
-    // Loading spinner component (TailwindCSS-based, material-inspired circular progress)
+    // Loading spinner component
     const LoadingSpinner = () => (
         <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-teal-500"></div>
     );
@@ -320,9 +331,7 @@ function App() {
     }
 
     return (
-        //<BrowserRouter basename="/Icon-Gallery">
         <BrowserRouter>
-            {/* App.tsx - Corrected */}
             <div className={`min-h-screen flex transition-colors duration-700 ${isDark
                     ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white'
                     : 'bg-gradient-to-br from-gray-100 via-gray-50 to-gray-200 text-gray-900'
@@ -409,7 +418,7 @@ function App() {
                     </div>
                 )}
 
-                {/* Main Content */} {/* App.tsx - Corrected */}
+                {/* Main Content */}
                 <div
                     className={`flex-1 p-8 overflow-auto transition-all duration-600 ease-out ${appLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
                         }`}
@@ -581,77 +590,87 @@ function App() {
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6">
-                                    {filteredIcons.map(([name, Icon], index) => (
-                                        <div
-                                            key={name}
-                                            className="icon-card focus-ring"
-                                            style={{
-                                                animationDelay: `${index * 50}ms`,
-                                                animation: 'fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards'
-                                            }}
-                                            onClick={() => openLightbox(name, Icon)}
-                                            tabIndex={0}
-                                            role="button"
-                                            aria-label={`View ${name} icon`}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' || e.key === ' ') {
-                                                    e.preventDefault();
-                                                    openLightbox(name, Icon);
-                                                }
-                                            }}
-                                        >
+                                    {filteredIcons.map((iconInfo, index) => {
+                                        const svgString = currentIcons.get(iconInfo.name);
+                                        if (!svgString) return null;
+
+                                        return (
                                             <div
-                                                className="flex items-center justify-center mb-6 icon-gallery"
+                                                key={iconInfo.name}
+                                                className="icon-card focus-ring"
                                                 style={{
-                                                    width: `${iconSize}px`,
-                                                    height: `${iconSize}px`,
+                                                    animationDelay: `${index * 50}ms`,
+                                                    animation: 'fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards'
+                                                }}
+                                                onClick={() => openLightbox(iconInfo)}
+                                                tabIndex={0}
+                                                role="button"
+                                                aria-label={`View ${iconInfo.displayName} icon`}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        openLightbox(iconInfo);
+                                                    }
                                                 }}
                                             >
-                                                <Icon width={iconSize} height={iconSize} />
-                                            </div>
-                                            <p className={`text-sm text-center mb-6 font-medium leading-relaxed break-words ${isDark ? 'text-gray-200' : 'text-gray-700'
-                                                }`}>
-                                                {name}
-                                            </p>
-                                            <div className="flex gap-3 mt-auto">
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        copyToClipboard(name, Icon);
+                                                <div
+                                                    className="flex items-center justify-center mb-6 icon-gallery"
+                                                    style={{
+                                                        width: `${iconSize}px`,
+                                                        height: `${iconSize}px`,
                                                     }}
-                                                    className="action-btn focus-ring"
-                                                    title="Copy SVG"
-                                                    aria-label={`Copy ${name} SVG`}
                                                 >
-                                                    {copiedIcon === name ? (
-                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-green-500">
-                                                            <polyline points="20 6 9 17 4 12" />
-                                                        </svg>
-                                                    ) : (
+                                                    <DynamicIcon
+                                                        svgString={svgString}
+                                                        width={iconSize}
+                                                        height={iconSize}
+                                                        color={iconColor}
+                                                    />
+                                                </div>
+                                                <p className={`text-sm text-center mb-6 font-medium leading-relaxed break-words ${isDark ? 'text-gray-200' : 'text-gray-700'
+                                                    }`}>
+                                                    {iconInfo.displayName}
+                                                </p>
+                                                <div className="flex gap-3 mt-auto">
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            copyToClipboard(iconInfo);
+                                                        }}
+                                                        className="action-btn focus-ring"
+                                                        title="Copy SVG"
+                                                        aria-label={`Copy ${iconInfo.displayName} SVG`}
+                                                    >
+                                                        {copiedIcon === iconInfo.name ? (
+                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-green-500">
+                                                                <polyline points="20 6 9 17 4 12" />
+                                                            </svg>
+                                                        ) : (
+                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                                            </svg>
+                                                        )}
+                                                    </button>
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            downloadSvg(iconInfo);
+                                                        }}
+                                                        className="action-btn focus-ring"
+                                                        title="Download SVG"
+                                                        aria-label={`Download ${iconInfo.displayName} SVG`}
+                                                    >
                                                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                            <polyline points="7 10 12 15 17 10" />
+                                                            <line x1="12" y1="15" x2="12" y2="3" />
                                                         </svg>
-                                                    )}
-                                                </button>
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        downloadSvg(name, Icon);
-                                                    }}
-                                                    className="action-btn focus-ring"
-                                                    title="Download SVG"
-                                                    aria-label={`Download ${name} SVG`}
-                                                >
-                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                                        <polyline points="7 10 12 15 17 10" />
-                                                        <line x1="12" y1="15" x2="12" y2="3" />
-                                                    </svg>
-                                                </button>
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )
                         ) : collectionsWithFiles.length === 0 ? (
@@ -685,22 +704,21 @@ function App() {
                         </svg>
                     </button>
                 )}
-                {/* END Scroll to Top Button */}
-
 
                 {/* Lightbox */}
                 {lightboxIcon && (
                     <Lightbox
                         isOpen={lightboxOpen}
                         onClose={closeLightbox}
-                        iconName={lightboxIcon.name}
-                        IconComponent={lightboxIcon.component}
+                        iconName={lightboxIcon.displayName}
+                        svgString={lightboxIcon.svgString}
                         iconColor={iconColor}
                         iconSize={iconSize}
                         isDark={isDark}
                         onCopy={handleLightboxCopy}
                         onDownload={handleLightboxDownload}
                         copiedIcon={copiedIcon}
+                        copiedIconName={lightboxIcon.name}
                     />
                 )}
             </div>

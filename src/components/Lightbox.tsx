@@ -1,31 +1,33 @@
 import React, { useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { type IconComponent } from '../icons';
+import { DynamicIcon } from './DynamicIcon';
 
 interface LightboxProps {
   isOpen: boolean;
   onClose: () => void;
   iconName: string;
-  IconComponent: IconComponent;
+  svgString: string;
   iconColor: string;
   iconSize: number;
   isDark: boolean;
   onCopy: () => void;
   onDownload: () => void;
   copiedIcon: string | null;
+  copiedIconName: string;
 }
 
 export const Lightbox: React.FC<LightboxProps> = ({
   isOpen,
   onClose,
   iconName,
-  IconComponent,
+  svgString,
   iconColor,
   iconSize,
   isDark,
   onCopy,
   onDownload,
-  copiedIcon
+  copiedIcon,
+  copiedIconName
 }) => {
   const handleEscapeKey = useCallback((event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -63,21 +65,21 @@ export const Lightbox: React.FC<LightboxProps> = ({
   );
 
   const lightboxContent = (
-    <div 
+    <div
       className="fixed inset-0 z-50 flex justify-center items-start pt-16"
       style={{
-        background: isDark 
-          ? 'rgba(0, 0, 0, 0.9)' 
+        background: isDark
+          ? 'rgba(0, 0, 0, 0.9)'
           : 'rgba(0, 0, 0, 0.8)',
         backdropFilter: 'blur(2px) saturate(180%)',
         animation: 'fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
       }}
       onClick={handleBackdropClick}
     >
-      <div 
+      <div
         className={`relative max-w-[80vw] max-h-[80vh] rounded-3xl p-6 sm:p-8 lg:p-10 flex flex-col justify-center items-center overflow-x-hidden ${
-          isDark 
-            ? 'bg-gray-900/95 border border-gray-700/50' 
+          isDark
+            ? 'bg-gray-900/95 border border-gray-700/50'
             : 'bg-white/95 border border-gray-200/50'
         } shadow-2xl overflow-auto`}
         style={{
@@ -92,8 +94,8 @@ export const Lightbox: React.FC<LightboxProps> = ({
         <button
           onClick={onClose}
           className={`absolute top-4 right-4 sm:top-6 sm:right-6 p-3 rounded-2xl transition-all duration-200 z-10 ${
-            isDark 
-              ? 'hover:bg-gray-800 text-gray-400 hover:text-white bg-gray-800/50' 
+            isDark
+              ? 'hover:bg-gray-800 text-gray-400 hover:text-white bg-gray-800/50'
               : 'hover:bg-gray-100 text-gray-500 hover:text-gray-700 bg-gray-100/50'
           } backdrop-blur-sm`}
           aria-label="Close lightbox"
@@ -106,10 +108,10 @@ export const Lightbox: React.FC<LightboxProps> = ({
 
         {/* Icon display */}
         <div className="flex-1 flex flex-col items-center justify-center text-center min-h-0">
-          <div 
+          <div
             className={`inline-flex items-center justify-center mb-6 sm:mb-8 lg:mb-10 rounded-3xl transition-all duration-500 hover:scale-105 ${
-              isDark 
-                ? 'bg-gradient-to-br from-gray-800 to-gray-700 shadow-2xl' 
+              isDark
+                ? 'bg-gradient-to-br from-gray-800 to-gray-700 shadow-2xl'
                 : 'bg-gradient-to-br from-gray-50 to-gray-100 shadow-2xl'
             }`}
             style={{
@@ -121,14 +123,19 @@ export const Lightbox: React.FC<LightboxProps> = ({
             }}
           >
             <div className="icon-gallery animate-float">
-              <IconComponent width={lightboxIconSize} height={lightboxIconSize} />
+              <DynamicIcon
+                svgString={svgString}
+                width={lightboxIconSize}
+                height={lightboxIconSize}
+                color={iconColor}
+              />
             </div>
           </div>
-          
+
           <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold mb-3 sm:mb-4 gradient-text leading-tight break-words max-w-full px-4`}>
             {iconName}
           </h2>
-          
+
           <p className={`text-base sm:text-lg mb-6 sm:mb-8 lg:mb-10 ${
             isDark ? 'text-gray-400' : 'text-gray-600'
           }`}>
@@ -154,7 +161,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
               e.currentTarget.style.backgroundColor = '#013636';
             }}
           >
-            {copiedIcon === iconName ? (
+            {copiedIcon === copiedIconName ? (
               <>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="20 6 9 17 4 12" />
@@ -171,12 +178,12 @@ export const Lightbox: React.FC<LightboxProps> = ({
               </>
             )}
           </button>
-          
+
           <button
             onClick={onDownload}
             className={`flex items-center justify-center gap-3 sm:gap-4 px-6 sm:px-8 lg:px-10 py-4 sm:py-5 rounded-2xl font-semibold text-base sm:text-lg transition-all duration-300 ${
-              isDark 
-                ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg' 
+              isDark
+                ? 'bg-gray-700 hover:bg-gray-600 text-white shadow-lg'
                 : 'bg-gray-200 hover:bg-gray-300 text-gray-800 shadow-lg'
             } transform hover:scale-105 hover:-translate-y-1 focus-ring`}
             style={{
