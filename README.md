@@ -2,7 +2,7 @@
 
 A modern icon gallery application built with React, TypeScript, and Tailwind CSS. Browse, search, customize, and download hundreds of high-quality icons with an intuitive interface that supports both light and dark themes.
 
-![Icon Gallery Screenshot](https://github.com/RoyalAholdDelhaize/Icon_Gallery/blob/main/cover.png)
+![Icon Gallery Screenshot](https://github.com/rdell/Icon_Gallery/blob/main/cover.png)
 
 ## ✨ Features
 
